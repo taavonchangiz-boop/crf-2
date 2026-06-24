@@ -1,0 +1,70 @@
+<?php
+
+/**
+
+ * مشتری‌یار — Entry Point
+
+ * اگر نصب نشده → نصاب. اگر نصب شده → لاراول.
+
+ * بدون وابستگی به lib.php تا قبل از نصب هم کار کند.
+
+ */
+
+ini_set('display_errors', '1');
+
+ini_set('display_startup_errors', '1');
+
+error_reporting(E_ALL);
+
+$root = str_replace('\\', '/', dirname($_SERVER['SCRIPT_FILENAME']));
+
+$installed = is_file($root . '/storage/installed.lock');
+
+$hasEnv    = is_file($root . '/.env');
+
+// ─── اگر URL بدون index.php است، آن را اضافه کن ───
+$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+$scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
+
+// فقط مسیر Relative را نگه دار
+$basePath = '/';
+if (isset($_SERVER['HTTP_HOST'])) {
+    $basePath = '/' . ltrim(parse_url($requestUri, PHP_URL_PATH) ?? '/', '/');
+}
+
+// اگر فایل خاصی درخواست نشده و index.php نیست، آن را اضافه کن
+if (!preg_match('/\.(php|html?|js|css|jpg|jpeg|png|gif|svg|ico|woff|woff2|ttf|eot|map)$/i', $_SERVER['REQUEST_URI'] ?? '')
+    && strpos($requestUri, 'index.php') === false) {
+    $_SERVER['REQUEST_URI'] = '/index.php' . $_SERVER['REQUEST_URI'];
+}
+
+// ─── نصب نشده → نصاب ───
+if (!$installed || !$hasEnv) {
+
+    $installFile = $root . '/public/install/index.php';
+
+    if (is_file($installFile)) {
+
+        include $installFile;
+
+        exit;
+
+    }
+
+    http_response_code(503);
+
+    echo 'نصاب یافت نشد.';
+
+    exit;
+
+}
+
+// ─── نصب شده → لاراول ───
+
+require $root . '/vendor/autoload.php';
+
+$app = require_once $root . '/bootstrap/app.php';
+
+use Illuminate\Http\Request;
+
+$app->handleRequest(Request::capture());

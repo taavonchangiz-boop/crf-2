@@ -1,0 +1,22 @@
+# =====================================================
+# مشتری‌یار - .htaccess اصلی (ریشه پروژه /crm)
+# =====================================================
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /crm/
+
+    # محافظت از فایل‌های حساس
+    RewriteRule ^(\.env|storage/|vendor/|\.git|composer\.(json|lock)) - [F,L]
+
+    # مهم‌ترین بخش — همه درخواست‌ها به index.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php [L]
+</IfModule>
+
+<FilesMatch "^\.env$">
+    Require all denied
+</FilesMatch>
+
+Options -Indexes
